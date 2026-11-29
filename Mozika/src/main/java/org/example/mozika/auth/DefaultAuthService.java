@@ -137,6 +137,12 @@ public class DefaultAuthService implements AuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un compte avec cet email existe déjà");
         }
 
+        if (request.getPhone() != null && !request.getPhone().isBlank()
+                && userRepository.findByPhone(request.getPhone()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ce numéro de téléphone est déjà associé à un compte. Veuillez en utiliser un autre ou vous connecter.");
+        }
+
         UserRole role = userRoleRepository.findByName("ARTIST")
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Rôle ARTIST introuvable"));
@@ -235,10 +241,10 @@ public class DefaultAuthService implements AuthService {
                 .orElse(null);
 
         if (lastCode != null) {
-            LocalDateTime antiAbuseLimit = LocalDateTime.now().minusSeconds(60);
+            LocalDateTime antiAbuseLimit = LocalDateTime.now().minusSeconds(30);
             if (lastCode.getCreatedAt().isAfter(antiAbuseLimit)) {
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Attendez 60 secondes avant de renvoyer le code");
+                        "Attendez 30 secondes avant de renvoyer le code");
             }
         }
 

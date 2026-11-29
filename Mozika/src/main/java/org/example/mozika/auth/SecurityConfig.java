@@ -39,6 +39,8 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                // Autoriser les iframes pour afficher les PDF solfa (partition) hébergés sur le backend depuis le frontend (ex: localhost:5173)
+                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
@@ -52,7 +54,10 @@ public class SecurityConfig {
                                 "/songs/**",
                                 "/genres/**",
                                 "/editorialplaylists/**",
-                                "/events/**", "/media/songs/*/stream/**")
+                                "/playlistvisibilities/**",
+                                "/playlists/**",
+                                "/events/**", "/media/songs/*/stream/**", "/uploads/**",
+                                "/comments/**", "/playmodes/**")
                         .permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
