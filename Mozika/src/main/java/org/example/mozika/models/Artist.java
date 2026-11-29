@@ -34,6 +34,9 @@ public class Artist  {
 	@Column(name="bio", unique = false, nullable = true)
 	@Size(max = 2147483647)
 	private String bio;
+	@Column(name="cover_url", unique = false, nullable = true)
+	@Size(max = 2147483647)
+	private String coverUrl;
 	@ManyToOne
 	@JoinColumn(name="verification_status_id")
 	@NotNull(message = "VerificationStatusId cannot be null")

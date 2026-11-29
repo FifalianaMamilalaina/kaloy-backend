@@ -31,6 +31,9 @@ public class UsersInfos {
     @Column(name = "photo_url")
     private String photoUrl;
 
+    @Column(name = "cover_url")
+    private String coverUrl;
+
     @ManyToOne
     @JoinColumn(name = "id_user")
     @NotNull(message = "User cannot be null")

@@ -14,6 +14,7 @@ public class ClientProfileResponse {
     private String lastName;
     private String userName;
     private String photoUrl;
+    private String coverUrl;
 
     public ClientProfileResponse() {}
 
@@ -56,4 +57,6 @@ public class ClientProfileResponse {
     public void setUserName(String userName) { this.userName = userName; }
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+    public String getCoverUrl() { return coverUrl; }
+    public void setCoverUrl(String coverUrl) { this.coverUrl = coverUrl; }
 }

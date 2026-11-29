@@ -196,7 +196,7 @@ public class DefaultMeService implements MeService {
     private ClientProfileResponse buildClientProfile(User user) {
         UsersInfos info = usersInfosRepository.findByUser(user)
                 .stream().findFirst().orElse(null);
-        return new ClientProfileResponse(
+        ClientProfileResponse resp = new ClientProfileResponse(
                 user.getId(),
                 user.getEmail(),
                 resolveEmailVerifStatus(user),
@@ -208,6 +208,10 @@ public class DefaultMeService implements MeService {
                 info != null ? info.getLastName() : null,
                 info != null ? info.getUserName() : null,
                 info != null ? resolvePhotoUrl(info.getPhotoUrl()) : null);
+        if (info != null && info.getCoverUrl() != null) {
+            resp.setCoverUrl(resolvePhotoUrl(info.getCoverUrl()));
+        }
+        return resp;
     }
 
     private ArtistProfileResponse buildArtistProfile(User user) {
@@ -224,6 +228,7 @@ public class DefaultMeService implements MeService {
         resp.setStageName(artist.getStageName());
         resp.setActiveSinceYear(artist.getActiveSinceYear());
         resp.setPhotoUrl(resolvePhotoUrl(artist.getPhotoUrl()));
+        resp.setCoverUrl(resolvePhotoUrl(artist.getCoverUrl()));
         resp.setBio(artist.getBio());
         resp.setVerificationStatus(resolveVerifStatus(artist.getVerificationstatusidVerificationStatuses()));
         resp.setIsCertified(artist.getIsCertified());
@@ -315,6 +320,37 @@ public class DefaultMeService implements MeService {
         } else if ("ARTIST".equalsIgnoreCase(role)) {
             Artist artist = loadArtist(user);
             artist.setPhotoUrl(request.getPhotoUrl());
+            artistRepository.save(artist);
+        } else {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Type de compte non reconnu.");
+        }
+
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
+    }
+
+    // ── PUT /me/cover ─────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public void updateCover(String email, UpdatePhotoRequest request) {
+        User user = loadUser(email);
+        String role = user.getRoleidUserRoles() != null ? user.getRoleidUserRoles().getName() : "";
+
+        if ("CLIENT".equalsIgnoreCase(role)) {
+            List<UsersInfos> infoList = usersInfosRepository.findByUser(user);
+            UsersInfos info;
+            if (infoList.isEmpty()) {
+                info = new UsersInfos();
+                info.setUser(user);
+            } else {
+                info = infoList.get(0);
+            }
+            info.setCoverUrl(request.getPhotoUrl());
+            usersInfosRepository.save(info);
+        } else if ("ARTIST".equalsIgnoreCase(role)) {
+            Artist artist = loadArtist(user);
+            artist.setCoverUrl(request.getPhotoUrl());
             artistRepository.save(artist);
         } else {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Type de compte non reconnu.");

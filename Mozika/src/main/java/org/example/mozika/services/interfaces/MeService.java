@@ -15,6 +15,8 @@ public interface MeService {
 
     void updatePhoto(String email, UpdatePhotoRequest request);
 
+    void updateCover(String email, UpdatePhotoRequest request);
+
     void initiateEmailChange(String email, ChangeEmailRequest request);
 
     void confirmEmailChange(String email, ConfirmEmailRequest request);
