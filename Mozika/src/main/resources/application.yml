@@ -7,7 +7,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/musical_app
     username: postgres
-    password: 3198
+    password: postgres
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
@@ -38,6 +38,8 @@ spring:
           starttls:
             enable: true
             required: true
+          ssl:
+            trust: "*"
 
 # Valeurs reprises de kaloy-backend-main, le backend qui demarrait : elles
 # manquaient ici et empechaient le demarrage (app.jwt.secret introuvable).
