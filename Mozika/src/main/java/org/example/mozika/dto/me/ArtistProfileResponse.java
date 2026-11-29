@@ -15,6 +15,7 @@ public class ArtistProfileResponse {
     private String stageName;
     private Integer activeSinceYear;
     private String photoUrl;
+    private String coverUrl;
     private String bio;
     private String verificationStatus;
     private Boolean isCertified;
@@ -46,6 +47,8 @@ public class ArtistProfileResponse {
     public void setActiveSinceYear(Integer activeSinceYear) { this.activeSinceYear = activeSinceYear; }
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+    public String getCoverUrl() { return coverUrl; }
+    public void setCoverUrl(String coverUrl) { this.coverUrl = coverUrl; }
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
     public String getVerificationStatus() { return verificationStatus; }

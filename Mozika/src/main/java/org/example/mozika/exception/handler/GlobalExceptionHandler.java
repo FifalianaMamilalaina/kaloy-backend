@@ -110,14 +110,28 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
-    public void handleClientDisconnect(
-            org.springframework.web.context.request.async.AsyncRequestNotUsableException ex) {
-        log.warn("Client disconnected during streaming (ignored): {}", ex.getMessage());
+    @ExceptionHandler({
+            org.apache.catalina.connector.ClientAbortException.class,
+            org.springframework.web.context.request.async.AsyncRequestNotUsableException.class
+    })
+    public void handleClientDisconnect(Exception ex) {
+        log.debug("Client stream connection aborted or timed out (normal for media streaming): {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<RestResponse<Void>> handleGenericException(Exception ex) {
+        String exClassName = ex.getClass().getName();
+        String msg = ex.getMessage() != null ? ex.getMessage() : "";
+        if (exClassName.contains("ClientAbortException")
+                || msg.contains("Une connexion")
+                || msg.contains("abandonnée")
+                || msg.contains("Broken pipe")
+                || msg.contains("Connection reset")
+                || (ex.getCause() != null && ex.getCause().getClass().getName().contains("ClientAbortException"))) {
+            log.debug("Client stream aborted (ignored): {}", msg);
+            return null;
+        }
+
         RestResponse<Void> response = RestResponse.buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Une erreur inattendue s'est produite.", null);
         log.error("An unexpected error occurred : {}", ex.getMessage(), ex);

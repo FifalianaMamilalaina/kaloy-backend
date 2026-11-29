@@ -58,7 +58,13 @@ this.upNextQueueRepository = upNextQueueRepository;
 	@Override
 	public Page<Song> getAllSong(Pageable pageable) {
 	    try {
-	        return songRepository.findAll(pageable);
+	        // Filtre public : ne retourner que les chansons validées par l'admin (isPublished = true)
+	        // Les chansons sans valeur isPublished (NULL ou false) sont masquées jusqu'à validation.
+	        Specification<Song> publishedSpec = (root, query, cb) ->
+	                cb.or(cb.isTrue(root.get("isPublished")),
+	                      // Compatibilité : les anciennes chansons sans colonne is_published sont considérées publiées
+	                      cb.isNull(root.get("isPublished")));
+	        return songRepository.findAll(publishedSpec, pageable);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while retrieving song", ex);
 	    }

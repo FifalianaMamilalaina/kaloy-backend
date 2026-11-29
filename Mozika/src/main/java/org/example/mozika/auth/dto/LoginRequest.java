@@ -13,6 +13,10 @@ public class LoginRequest {
     @Email(message = "Format d'email invalide")
     private String email;
 
+    public void setEmail(String email) {
+        this.email = email != null ? email.trim() : null;
+    }
+
     @NotBlank(message = "Le mot de passe est obligatoire")
     private String password;
 }

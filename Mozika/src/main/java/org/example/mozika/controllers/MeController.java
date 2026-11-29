@@ -86,6 +86,19 @@ public class MeController {
                                                 null));
         }
 
+        // ── PUT /me/cover ─────────────────────────────────────────────────────────
+
+        @Operation(summary = "Mettre à jour ma photo de couverture")
+        @PutMapping("/cover")
+        public ResponseEntity<RestResponse<Void>> updateCover(
+                        @AuthenticationPrincipal UserDetails userDetails,
+                        @RequestBody @Valid UpdatePhotoRequest request) {
+                meService.updateCover(userDetails.getUsername(), request);
+                return ResponseEntity.ok(
+                                RestResponse.buildSuccessResponse(HttpStatus.OK, "Photo de couverture mise à jour avec succès.",
+                                                null));
+        }
+
         // ── POST /me/photo/upload ─────────────────────────────────────────────────
 
         @Operation(summary = "Téléverser une photo de profil (multipart) vers MinIO")

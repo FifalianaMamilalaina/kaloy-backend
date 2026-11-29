@@ -114,26 +114,37 @@ this.playlistSongRepository = playlistSongRepository;
 @Transactional
 public Playlist createFullPlaylist(Playlist playlist, List<Download> downloads, List<PlaylistSong> playlistSongs) {
   try {
+    if (playlist.getCreatedAt() == null) {
+      playlist.setCreatedAt(java.time.LocalDateTime.now());
+    }
+    if (playlist.getUpdatedAt() == null) {
+      playlist.setUpdatedAt(java.time.LocalDateTime.now());
+    }
     playlist = playlistRepository.save(playlist);
     
-    for (Download download : downloads) {
-      download.setPlaylistidPlaylists(playlist);
-      download.setId(null);
+    if (downloads != null && !downloads.isEmpty()) {
+      for (Download download : downloads) {
+        download.setPlaylistidPlaylists(playlist);
+        download.setId(null);
+      }
+      downloadRepository.saveAll(downloads);
     }
     
-    downloadRepository.saveAll(downloads);
-    for (PlaylistSong playlistSong : playlistSongs) {
-      playlistSong.setPlaylistidPlaylists(playlist);
-      playlistSong.setId(null);
+    if (playlistSongs != null && !playlistSongs.isEmpty()) {
+      for (PlaylistSong playlistSong : playlistSongs) {
+        playlistSong.setPlaylistidPlaylists(playlist);
+        playlistSong.setId(null);
+        if (playlistSong.getAddedAt() == null) {
+          playlistSong.setAddedAt(java.time.LocalDateTime.now());
+        }
+      }
+      playlistSongRepository.saveAll(playlistSongs);
     }
-    
-    playlistSongRepository.saveAll(playlistSongs);
-    
     
     return playlist;
   } catch (Exception ex) {
     throw new InternalServerErrorException(
-    "Error during atomic creation of Playlist and its details.", ex);
+    "Error during atomic creation of Playlist and its details: " + (ex.getMessage() != null ? ex.getMessage() : "Unknown"), ex);
   }
 }
   

@@ -36,6 +36,34 @@ public class EmailService {
                 "— L'équipe Kaloy"
         );
 
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (Exception e) {
+            System.err.println("⚠️ [EMAIL OTP] Erreur envoi: " + e.getMessage());
+        }
+    }
+
+    public void sendGroupInvitationEmail(String toEmail, String groupName, String memberName, String roleName, String acceptUrl) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(toEmail);
+        message.setSubject("Kaloy — Invitation à rejoindre le groupe " + groupName);
+        message.setText(
+                "Bonjour " + (memberName != null && !memberName.isBlank() ? memberName : "") + ",\n\n" +
+                "Le groupe musical \"" + groupName + "\" vous invite à rejoindre sa formation officielle sur Kaloy" +
+                (roleName != null && !roleName.isBlank() ? " au poste de : " + roleName : "") + ".\n\n" +
+                "Pour accepter l'invitation et associer votre compte au profil du groupe, cliquez sur le lien suivant :\n" +
+                acceptUrl + "\n\n" +
+                "Ce lien est valable 7 jours.\n\n" +
+                "Musicalement,\n" +
+                "— L'équipe Kaloy"
+        );
+
+        try {
+            mailSender.send(message);
+        } catch (Exception e) {
+            System.err.println("⚠️ [INVITATION GROUPE] Erreur envoi vers " + toEmail + " : " + e.getMessage());
+            System.out.println("🔗 [LIEN D'INVITATION SECOURS] " + acceptUrl);
+        }
     }
 }

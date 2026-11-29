@@ -13,9 +13,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.example.mozika.models.ContentSubmission;
+import org.example.mozika.models.Song;
 import org.example.mozika.models.dto.ContentSubmissionSearch;
 import org.springframework.web.bind.annotation.*;
 import org.example.mozika.services.interfaces.ContentSubmissionService;
+import org.example.mozika.repositories.ContentSubmissionRepository;
+import org.example.mozika.repositories.SongRepository;
+import org.example.mozika.repositories.SubmissionStatuseRepository;
 import org.example.mozika.utils.WebUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -24,20 +28,42 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 
 import org.example.mozika.dto.RestResponse;
 import org.example.mozika.exception.ResourceNotFoundException;
 import java.util.List;
+import org.example.mozika.models.Artist;
+import org.example.mozika.models.User;
+import org.example.mozika.repositories.ArtistRepository;
+import org.example.mozika.services.ServiceNotifications;
 
 @RestController
 @RequestMapping("/contentsubmissions")
 @Tag(name = "Content submission", description = "Content submission Management APIs")
 public class ContentSubmissionController  {
 	private final ContentSubmissionService contentsubmissionService;
+	private final ContentSubmissionRepository contentSubmissionRepository;
+	private final SongRepository songRepository;
+	private final SubmissionStatuseRepository submissionStatuseRepository;
+	private final ArtistRepository artistRepository;
+	private final ServiceNotifications serviceNotifications;
 
-	public ContentSubmissionController(ContentSubmissionService contentsubmissionService) {
+	public ContentSubmissionController(ContentSubmissionService contentsubmissionService,
+	                                   ContentSubmissionRepository contentSubmissionRepository,
+	                                   SongRepository songRepository,
+	                                   SubmissionStatuseRepository submissionStatuseRepository,
+	                                   ArtistRepository artistRepository,
+	                                   ServiceNotifications serviceNotifications) {
 	   this.contentsubmissionService = contentsubmissionService;
+	   this.contentSubmissionRepository = contentSubmissionRepository;
+	   this.songRepository = songRepository;
+	   this.submissionStatuseRepository = submissionStatuseRepository;
+	   this.artistRepository = artistRepository;
+	   this.serviceNotifications = serviceNotifications;
 	}
 
 	@Operation(
@@ -304,6 +330,109 @@ public class ContentSubmissionController  {
 		}
 	}
 
+	/**
+	 * Validation administrative : publie la chanson liée et marque la soumission comme validée.
+	 * POST /contentsubmissions/{id}/validate
+	 */
+	@Operation(summary = "Valider une soumission (admin)", description = "Publie la chanson associée et marque la soumission comme validée (statut done).")
+	@PostMapping("/{id}/validate")
+	public ResponseEntity<RestResponse<Map<String, Object>>> validateSubmission(
+	        @PathVariable Long id) {
+	    ContentSubmission submission = contentSubmissionRepository.findById(id)
+	            .orElseThrow(() -> new ResourceNotFoundException("ContentSubmission not found: " + id));
+
+	    Song validatedSong = null;
+
+	    // 1. Publier la chanson liée
+	    if (submission.getSongId() != null) {
+	        Optional<Song> songOpt = songRepository.findById(submission.getSongId());
+	        if (songOpt.isPresent()) {
+	            validatedSong = songOpt.get();
+	            validatedSong.setIsPublished(true);
+	            songRepository.save(validatedSong);
+	        }
+	    }
+
+	    // 2. Mettre à jour le statut : done (id=3)
+	    submissionStatuseRepository.findById(3L).ifPresent(submission::setStatusidSubmissionStatuses);
+	    submission.setProcessedAt(LocalDateTime.now());
+	    submission.setErrorMessage(null);
+	    contentSubmissionRepository.save(submission);
+
+	    // 3. Envoyer une notification à l'artiste soumetteur
+	    try {
+	        Artist artist = submission.getArtistidArtists();
+	        if (artist != null && artist.getUseridUsers() != null) {
+	            User userArtiste = artist.getUseridUsers();
+	            String titre = validatedSong != null ? validatedSong.getTitle() : "votre chanson";
+	            String message = "Votre chanson « " + titre + " » a été validée et est maintenant disponible sur la plateforme !";
+	            serviceNotifications.creer(userArtiste, "SUBMISSION_VALIDATED", message, "SONG",
+	                    validatedSong != null ? validatedSong.getId() : null);
+	        }
+	    } catch (Exception ex) {
+	        // La notification n'est pas bloquante : on log et on continue
+	        org.slf4j.LoggerFactory.getLogger(getClass()).warn("Notification de validation non envoyée : {}", ex.getMessage());
+	    }
+
+	    Map<String, Object> data = new HashMap<>();
+	    data.put("submissionId", submission.getId());
+	    data.put("songId", submission.getSongId());
+	    data.put("statut", "done");
+	    return ResponseEntity.ok(RestResponse.buildSuccessResponse(HttpStatus.OK, "Soumission validée et chanson publiée.", data));
+	}
+
+	/**
+	 * Rejet administratif : supprime la chanson non publiée et marque la soumission en erreur.
+	 * POST /contentsubmissions/{id}/reject
+	 */
+	@Operation(summary = "Refuser une soumission (admin)", description = "Marque la soumission comme refusée (statut error) et supprime la chanson non publiée.")
+	@PostMapping("/{id}/reject")
+	public ResponseEntity<RestResponse<Map<String, Object>>> rejectSubmission(
+	        @PathVariable Long id,
+	        @RequestBody Map<String, String> body) {
+	    ContentSubmission submission = contentSubmissionRepository.findById(id)
+	            .orElseThrow(() -> new ResourceNotFoundException("ContentSubmission not found: " + id));
+
+	    String reason = body != null ? body.getOrDefault("reason", "Refusé par l'administrateur") : "Refusé par l'administrateur";
+
+	    Song rejectedSong = null;
+
+	    // 1. Supprimer la chanson non publiée (si elle existe et n'est pas publiée)
+	    if (submission.getSongId() != null) {
+	        Optional<Song> songOpt = songRepository.findById(submission.getSongId());
+	        if (songOpt.isPresent()) {
+	            rejectedSong = songOpt.get();
+	            if (Boolean.FALSE.equals(rejectedSong.getIsPublished())) {
+	                songRepository.delete(rejectedSong);
+	            }
+	        }
+	    }
+
+	    // 2. Mettre à jour le statut : error (id=4)
+	    submissionStatuseRepository.findById(4L).ifPresent(submission::setStatusidSubmissionStatuses);
+	    submission.setProcessedAt(LocalDateTime.now());
+	    submission.setErrorMessage(reason);
+	    contentSubmissionRepository.save(submission);
+
+	    // 3. Notifier l'artiste du refus
+	    try {
+	        Artist artist = submission.getArtistidArtists();
+	        if (artist != null && artist.getUseridUsers() != null) {
+	            User userArtiste = artist.getUseridUsers();
+	            String titre = rejectedSong != null ? rejectedSong.getTitle() : "votre chanson";
+	            String message = "Votre soumission « " + titre + " » a été refusée. Raison : " + reason;
+	            serviceNotifications.creer(userArtiste, "SUBMISSION_REJECTED", message, "SUBMISSION", submission.getId());
+	        }
+	    } catch (Exception ex) {
+	        org.slf4j.LoggerFactory.getLogger(getClass()).warn("Notification de rejet non envoyée : {}", ex.getMessage());
+	    }
+
+	    Map<String, Object> data = new HashMap<>();
+	    data.put("submissionId", submission.getId());
+	    data.put("statut", "error");
+	    data.put("reason", reason);
+	    return ResponseEntity.ok(RestResponse.buildSuccessResponse(HttpStatus.OK, "Soumission refusée.", data));
+	}
 
 
 }

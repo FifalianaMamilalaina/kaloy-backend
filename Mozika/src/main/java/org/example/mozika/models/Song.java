@@ -94,6 +94,13 @@ public class Song  {
 	@Column(name="created_at", unique = false, nullable = false)
 	@NotNull(message = "CreatedAt cannot be null")
 	private java.time.LocalDateTime createdAt;
+	/**
+	 * Indique si la chanson est publiée publiquement.
+	 * false = en attente de validation admin, true = visible dans le catalogue.
+	 * Valeur par défaut false : toute nouvelle chanson est d'abord masquée.
+	 */
+	@Column(name="is_published", nullable = false, columnDefinition = "boolean default false")
+	private Boolean isPublished = false;
 	
 
 }
