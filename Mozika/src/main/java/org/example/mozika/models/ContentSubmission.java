@@ -38,6 +38,12 @@ public class ContentSubmission  {
 	private java.time.LocalDateTime submittedAt;
 	@Column(name="processed_at", unique = false, nullable = true)
 	private java.time.LocalDateTime processedAt;
+	/**
+	 * Référence à la chanson créée lors de l'upload (non publiée jusqu'à validation).
+	 * Permet à l'admin de valider/refuser et de publier la chanson correspondante.
+	 */
+	@Column(name="song_id", nullable = true)
+	private Long songId;
 	
 
 }
