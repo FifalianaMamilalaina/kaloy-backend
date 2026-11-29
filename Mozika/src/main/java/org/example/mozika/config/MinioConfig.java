@@ -57,8 +57,7 @@ public class MinioConfig {
                 log.info("Bucket MinIO '{}' déjà présent", bucket);
             }
         } catch (Exception e) {
-            log.error("Impossible de créer/vérifier le bucket MinIO '{}' : {}", bucket, e.getMessage());
-            throw new IllegalStateException("Échec de l'initialisation du bucket MinIO : " + bucket, e);
+            log.warn("⚠️ MinIO non joignable ({}) : bucket '{}' non initialisé au démarrage. Erreur : {}", endpoint, bucket, e.getMessage());
         }
     }
 }
